@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budgy">
+<meta name="theme-color" content="#2f6b4f">
+<title>Budgy</title>
+<style>
+  :root { --green:#2f6b4f; --mint:#dff1e6; --cream:#fbf8f1; --card:#ffffff; --ink:#1f2d26;
+          --coral:#ff7a59; --amber:#f5a623; --red:#e5484d; --muted:#5d6f66; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; font-size:18px; color:var(--ink);
+         background:var(--cream); padding:env(safe-area-inset-top,0) 0 calc(88px + env(safe-area-inset-bottom,0)); }
+  header { padding:22px 20px 8px; }
+  h1 { margin:0; color:var(--green); font-size:34px; }
+  .sub { color:var(--muted); font-size:15px; letter-spacing:.5px; text-transform:uppercase; }
+  section { display:none; padding:0 16px; }
+  section.active { display:block; }
+  h2 { font-size:22px; margin:22px 4px 10px; color:var(--green); }
+  .page-say { color:var(--coral); font-weight:700; margin:-4px 4px 6px; }
+  .card { background:var(--card); border-radius:22px; padding:18px; margin:12px 0; box-shadow:0 2px 8px rgba(0,0,0,.05); }
+  .totals { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .totals .card { margin:0; }
+  .label { color:var(--muted); font-size:15px; }
+  .big { font-size:26px; font-weight:700; margin-top:4px; }
+  .good { color:var(--green); } .bad { color:var(--red); }
+  .bar { height:14px; background:var(--mint); border-radius:10px; overflow:hidden; margin-top:10px; }
+  .bar > div { height:100%; background:var(--green); border-radius:10px; }
+  .bar.coral > div { background:var(--coral); }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #eee; gap:10px; }
+  .row:last-child { border-bottom:none; }
+  .badge { font-size:14px; font-weight:700; padding:5px 12px; border-radius:999px; color:#fff; white-space:nowrap; }
+  .ok { background:var(--green); } .warn { background:var(--amber); } .over { background:var(--red); }
+  .msg { background:var(--mint); border-radius:18px; padding:14px 16px; margin:14px 0; color:var(--green); font-weight:600; }
+  button { font:inherit; border:none; border-radius:16px; padding:14px 18px; cursor:pointer; }
+  .btn { background:var(--green); color:#fff; width:100%; font-weight:700; font-size:18px; display:block; text-align:center; }
+  .btn.ghost { background:#fff; color:var(--green); border:2px solid var(--mint); }
+  .btn.small { padding:8px 12px; font-size:15px; width:auto; }
+  .btn.danger { background:#fff; color:var(--red); border:2px solid #f8d4d6; }
+  input, select { width:100%; font:inherit; font-size:18px; padding:14px; border-radius:14px; border:2px solid var(--mint);
+                  background:#fff; color:var(--ink); margin:6px 0 14px; }
+  .mini { width:auto; min-width:120px; font-size:17px; padding:10px; margin:4px 0; }
+  label.field { display:block; font-weight:600; color:var(--green); }
+  .chk { display:flex; align-items:center; gap:10px; font-size:17px; margin:4px 0 14px; }
+  .chk input { width:24px; height:24px; margin:0; }
+  .err { color:var(--red); font-weight:600; min-height:22px; }
+  .tabs { position:fixed; left:0; right:0; bottom:0; background:#fff; display:flex; justify-content:space-around;
+          padding:10px 6px calc(10px + env(safe-area-inset-bottom,0)); box-shadow:0 -2px 10px rgba(0,0,0,.06); }
+  .tabs button { background:none; color:var(--muted); font-size:13px; padding:6px 4px; display:flex; flex-direction:column; align-items:center; gap:4px; flex:1; border-radius:12px; }
+  .tabs button.on { color:var(--green); background:var(--mint); font-weight:700; }
+  .tabs .ico { font-size:22px; }
+  .small-muted { color:var(--muted); font-size:14px; }
+  .actions { display:flex; gap:8px; }
+  .eye { background:var(--mint); color:var(--green); padding:4px 10px; font-size:18px; border-radius:12px; }
+  .jar-card { text-align:center; }
+  .jar-wrap { width:150px; margin:10px auto 0; }
+  .jar-lid { height:18px; background:var(--coral); border-radius:10px; margin:0 -8px; }
+  .jar { height:170px; margin-top:4px; border:5px solid var(--green); border-top:none; border-radius:18px 18px 46px 46px;
+         background:#fff; position:relative; overflow:hidden; cursor:pointer; }
+  .jar-fill { position:absolute; bottom:0; left:0; right:0; height:0; background:linear-gradient(#a8e6bf,var(--green));
+              transition:height .8s ease; }
+  .jar-half { position:absolute; left:0; right:0; bottom:50%; border-top:3px dashed rgba(31,45,38,.35); z-index:1; }
+  .jar-amt { position:absolute; top:42%; left:0; right:0; text-align:center; z-index:1; font-weight:800; font-size:20px;
+             color:var(--ink); pointer-events:none; }
+  .jar-amt span { display:inline-block; background:rgba(255,255,255,.9); padding:4px 10px; border-radius:12px; }
+  .jar-say { font-size:18px; font-weight:700; color:var(--green); margin-top:12px; min-height:50px; }
+  .jar.shake { animation:shake .5s; }
+  @keyframes shake { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-5deg)} 75%{transform:rotate(5deg)} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="sub" id="monthLabel"></div>
+  <h1>Budgy</h1>
+</header>
+
+<!-- HOME -->
+<section id="home" class="active">
+  <div class="totals">
+    <div class="card">
+      <div class="label" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Income</span>
+        <button class="eye" id="eyeBtn" onclick="toggleHide('hideInc')" aria-label="Show or hide income">👁</button>
+      </div>
+      <div class="big good" id="tInc">$0</div>
+    </div>
+    <div class="card">
+      <div class="label" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Spent</span>
+        <button class="eye" id="eyeSp" onclick="toggleHide('hideSp')" aria-label="Show or hide spent">👁</button>
+      </div>
+      <div class="big" id="tSp">$0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="display:flex;justify-content:space-between;align-items:center">
+      <span>Money left this month</span>
+      <button class="eye" id="eyeLeft" onclick="toggleHide('hideLeft')" aria-label="Show or hide money left">👁</button>
+    </div>
+    <div class="big" id="tLeft">$0</div>
+  </div>
+  <div class="msg" id="witty"></div>
+
+  <div class="card jar-card">
+    <div class="label">Your money jar</div>
+    <div class="jar-wrap">
+      <div class="jar-lid"></div>
+      <div class="jar" id="jar" onclick="newJarSaying()">
+        <div class="jar-fill" id="jarFill"></div>
+        <div class="jar-half"></div>
+        <div class="jar-amt"><span id="jarAmt"></span><br><small id="jarLbl">left this month</small></div>
+      </div>
+    </div>
+    <div class="jar-say" id="jarSay"></div>
+    <div class="small-muted" id="jarPct"></div>
+    <div class="small-muted">Tap the jar for a new saying 🪙</div>
+  </div>
+
+  <div class="card">
+    <div class="label">Savings goal (900 a month)</div>
+    <div class="bar"><div id="barSav" style="width:0%"></div></div>
+    <div class="small-muted" id="txtSav"></div>
+  </div>
+  <div class="card">
+    <div class="label">Stocks goal (200 a month)</div>
+    <div class="bar"><div id="barStk" style="width:0%"></div></div>
+    <div class="small-muted" id="txtStk"></div>
+  </div>
+
+  <div class="card">
+    <label class="field" for="rentIn">My rent (monthly)</label>
+    <input id="rentIn" type="number" inputmode="decimal" min="0">
+    <div class="small-muted">Change this when you move. Used for recurring rent.</div>
+  </div>
+
+  <div class="card">
+    <div class="label">Top 3 spending categories this month</div>
+    <div id="top3"></div>
+  </div>
+</section>
+
+<!-- ADD -->
+<section id="add">
+  <h2 id="formTitle">Add transaction</h2>
+  <div class="card">
+    <label class="field" for="fType">Type</label>
+    <select id="fType" onchange="fillCats()">
+      <option value="Expense">Expense</option>
+      <option value="Income">Income</option>
+    </select>
+    <label class="field" for="fDate">From</label>
+    <input id="fDate" type="date">
+    <label class="field" for="fTo">To (same day if one day)</label>
+    <input id="fTo" type="date">
+    <label class="field" for="fCat">Category</label>
+    <select id="fCat"></select>
+    <label class="field" for="fAmt">Amount</label>
+    <input id="fAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+    <label class="field" for="fNote">Note (optional)</label>
+    <input id="fNote" type="text" placeholder="e.g. Lunch with friends">
+    <label class="chk"><input id="fOne" type="checkbox"> One-off (leave out of monthly averages)</label>
+    <div class="err" id="fErr"></div>
+    <button class="btn" onclick="saveTx()">Save</button>
+    <div style="height:10px"></div>
+    <button class="btn ghost" onclick="cancelEdit()">Cancel</button>
+  </div>
+</section>
+
+<!-- ACTIVITY -->
+<section id="activity">
+  <h2>Activity</h2>
+  <div class="page-say">Every entry is a little step toward your goals 🌱</div>
+  <div class="card">
+    <div class="label">Filter by date</div>
+    <label class="field" for="fromD">From</label>
+    <input id="fromD" type="date" onchange="renderActivity()">
+    <label class="field" for="toD">To</label>
+    <input id="toD" type="date" onchange="renderActivity()">
+    <button class="btn ghost" onclick="clearRange()">Show all</button>
+  </div>
+  <div class="card" id="txList"></div>
+
+  <div class="card">
+    <div class="label">Backup your data</div>
+    <div class="small-muted" style="margin:6px 0 12px">Your entries live only on this phone. Download a backup now and then.</div>
+    <button class="btn" onclick="exportBackup()">Download backup</button>
+    <div style="height:10px"></div>
+    <label class="btn ghost" style="cursor:pointer">Restore from backup
+      <input type="file" accept="application/json" onchange="importBackup(event)" style="display:none">
+    </label>
+  </div>
+  <button class="btn danger" onclick="resetAll()">Reset all entries</button>
+</section>
+
+<!-- LIMITS -->
+<section id="limits">
+  <h2>Monthly limits</h2>
+  <div class="page-say">Keep each jar safe and you'll reach your goals 🫙</div>
+  <div class="card" id="limitList"></div>
+  <button class="btn ghost" onclick="resetLimits()">Reset limits to my plan</button>
+
+  <h2>Recurring payments</h2>
+  <div class="page-say">Set how much and how often, once. Budgy logs them for you 🔁</div>
+  <div class="card" id="recurList"></div>
+</section>
+
+<!-- HISTORY -->
+<section id="history">
+  <h2>Monthly history</h2>
+  <div class="page-say">Look how far you've come, Tanveen 📈</div>
+  <div class="card" id="histAvg"></div>
+  <div class="card" id="histList"></div>
+</section>
+
+<nav class="tabs">
+  <button data-tab="home" class="on" onclick="show('home')"><span class="ico">🏠</span>Home</button>
+  <button data-tab="add" onclick="openAdd()"><span class="ico">➕</span>Add</button>
+  <button data-tab="activity" onclick="show('activity')"><span class="ico">🧾</span>Activity</button>
+  <button data-tab="limits" onclick="show('limits')"><span class="ico">🎯</span>Limits</button>
+  <button data-tab="history" onclick="show('history')"><span class="ico">📅</span>History</button>
+</nav>
+
+<script>
+const KEY = "budgy-v1";
+const CATS = [
+  ["Rent",1850],["Utilities",100],["Tiffin",335],["Phone Bill",122],["Gym",80],["Subscriptions",41],
+  ["Groceries",300],["Eating Out",350],["Transit",120],["Personal Care",120],["Shopping",100],
+  ["Entertainment",80],["Concerts",60],["Gifts",40],["Savings",900],["Stocks",200]
+];
+const INCOME_CATS = ["Salary", "Other income"];
+
+// Recurring schedule. Everything is monthly by default and logs on the 1st.
+// You can change amount, frequency and start date on the Limits screen.
+const SCHEDULE = [
+  { name:"Rent",          amt:600,  freq:"monthly" },
+  { name:"Tiffin",        amt:335,  freq:"monthly" },
+  { name:"Phone Bill",    amt:122,  freq:"monthly" },
+  { name:"Subscriptions", amt:41,   freq:"monthly" },
+  { name:"Gym",           amt:80,   freq:"monthly" },
+  { name:"Salary",        amt:5000, freq:"monthly", type:"Income" }
+];
+
+function todayStr(){
+  const d = new Date();
+  return dateStr(d);
+}
+function dateStr(d){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+const CUR = todayStr().slice(0,7);
+
+function defaults(){
+  return { tx:[], rent:600, limitOverrides:{}, recurOverrides:{}, hideInc:false, hideSp:false, hideLeft:false };
+}
+let db = defaults();
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && Array.isArray(saved.tx)) db = Object.assign(defaults(), saved);
+} catch(e) {}
+
+let editId = null;
+let sayIdx = 0;
+
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch(e){ alert("Couldn't save. Your phone storage may be full or blocked."); return false; }
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function money(n){ return "$" + (Math.round(n*100)/100).toLocaleString("en-CA",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function monthTx(m){ return db.tx.filter(t => t.date.slice(0,7) === m); }
+function spentIn(cat, m){ return monthTx(m).filter(t => t.type==="Expense" && t.category===cat).reduce((a,t)=>a+t.amount,0); }
+function totals(m){
+  const L = monthTx(m);
+  const inc = L.filter(t=>t.type==="Income").reduce((a,t)=>a+t.amount,0);
+  const sp  = L.filter(t=>t.type==="Expense").reduce((a,t)=>a+t.amount,0);
+  return { inc, sp, left: inc - sp };
+}
+function oneoffSpent(m){ return monthTx(m).filter(t => t.type==="Expense" && t.oneoff).reduce((a,t)=>a+t.amount,0); }
+function limitFor(name){
+  if (db.limitOverrides[name] !== undefined) return db.limitOverrides[name];
+  const c = CATS.find(x => x[0] === name);
+  return c ? c[1] : 0;
+}
+function statusFor(pct){
+  if (pct > 1) return ["Over limit","over"];
+  if (pct >= 0.8) return ["Warning","warn"];
+  return ["OK","ok"];
+}
+
+function show(id){
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("active", s.id===id));
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab===id));
+  render();
+  window.scrollTo(0,0);
+}
+
+function toggleHide(key){
+  db[key] = !db[key];
+  persist();
+  render();
+}
+
+function setAmt(id, eyeId, key, value, cls){
+  const hidden = !!db[key];
+  const el = document.getElementById(id);
+  el.textContent = hidden ? "••••••" : money(value);
+  el.className = "big " + cls;
+  document.getElementById(eyeId).textContent = hidden ? "🙈" : "👁";
+}
+
+const SAYINGS = {
+  great: ["Your jar is plump and happy! 🌟", "Look at you, saving like a pro! 💚", "Money left and smiling, Tanveen! 😄", "Future you says thank you! 🏡"],
+  ok:    ["Steady wins the race 🐢", "Every coin counts, keep going! 🪙", "Nice pace this month! 🌱"],
+  low:   ["Jar's getting thin. Slow down a little 🍃", "Maybe skip the extra takeout this week? 🥡", "Tiny steps still count 🐣"],
+  over:  ["Oops, the jar ran dry. Tomorrow's a fresh start 🌤️", "Let's pause the fun spending for a bit 💛", "We'll bounce back, promise 💪"]
+};
+
+function renderJar(t){
+  const base = t.inc > 0 ? t.inc : 0;
+  const ratio = base > 0 ? Math.max(0, Math.min(1, t.left / base)) : 0;
+  const over = t.left < 0;
+
+  let kind = "low";
+  if (base === 0) kind = "low";
+  else if (over) kind = "over";
+  else if (ratio >= 0.5) kind = "great";
+  else if (ratio >= 0.2) kind = "ok";
+  const list = SAYINGS[kind];
+  document.getElementById("jarSay").textContent = list[sayIdx % list.length];
+
+  let state = "Log your income to start";
+  if (base > 0) {
+    if (over) state = "Overflowing! Over budget";
+    else if (ratio >= 0.9) state = "Nearly full";
+    else if (ratio >= 0.5) state = "Half full or more";
+    else if (ratio >= 0.2) state = "Getting lighter";
+    else state = "Almost empty";
+  }
+  const fill = document.getElementById("jarFill");
+  fill.style.height = over ? "0%" : (ratio * 100) + "%";
+  fill.style.background = over
+    ? "linear-gradient(#ff9a8a,var(--red))"
+    : ratio < 0.2 ? "linear-gradient(#ffc2b0,var(--coral))"
+    : ratio < 0.5 ? "linear-gradient(#ffe2a0,var(--amber))"
+    : "linear-gradient(#a8e6bf,var(--green))";
+  document.getElementById("jarAmt").textContent = db.hideLeft ? "••••••" : (over ? "Over!" : Math.round(ratio * 100) + "%");
+  document.getElementById("jarLbl").textContent = db.hideLeft ? "" : state;
+  document.getElementById("jarPct").textContent = base > 0
+    ? Math.round(ratio * 100) + "% of this month's income is still in the jar"
+    : "Log your income to fill the jar";
+}
+
+function newJarSaying(){
+  sayIdx++;
+  const j = document.getElementById("jar");
+  j.classList.remove("shake"); void j.offsetWidth; j.classList.add("shake");
+  renderJar(totals(CUR));
+}
+
+function render(){
+  document.getElementById("monthLabel").textContent =
+    new Date().toLocaleDateString("en-CA",{month:"long",year:"numeric"});
+
+  const t = totals(CUR);
+  setAmt("tInc", "eyeBtn", "hideInc", t.inc, "good");
+  setAmt("tSp", "eyeSp", "hideSp", t.sp, "");
+  setAmt("tLeft", "eyeLeft", "hideLeft", t.left, t.left >= 0 ? "good" : "bad");
+  renderJar(t);
+
+  const sav = spentIn("Savings", CUR), stk = spentIn("Stocks", CUR);
+  document.getElementById("barSav").style.width = (Math.min(sav/900,1)*100)+"%";
+  document.getElementById("barStk").style.width = (Math.min(stk/200,1)*100)+"%";
+  document.getElementById("txtSav").textContent = money(sav)+" of $900 saved";
+  document.getElementById("txtStk").textContent = money(stk)+" of $200 invested";
+
+  const witty = document.getElementById("witty");
+  if (sav >= 900) witty.textContent = "Nice saving, Tanveen! Savings goal hit this month.";
+  else if (t.left < 0) witty.textContent = "Over budget this month. Easy fix: pause one flexible category.";
+  else witty.textContent = "You're doing great. Keep logging and watch your limits.";
+
+  document.getElementById("rentIn").value = db.rent;
+
+  const exp = {};
+  monthTx(CUR).filter(x=>x.type==="Expense").forEach(x => exp[x.category]=(exp[x.category]||0)+x.amount);
+  const top = Object.entries(exp).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  document.getElementById("top3").innerHTML = top.length
+    ? top.map(([c,v]) => `<div class="row"><span>${esc(c)}</span><b>${money(v)}</b></div>`).join("")
+    : '<div class="small-muted">No spending logged yet.</div>';
+
+  renderActivity();
+  renderLimits();
+  renderRecurring();
+  renderHistory();
+}
+
+function renderActivity(){
+  const from = document.getElementById("fromD").value;
+  const to = document.getElementById("toD").value;
+  const list = [...db.tx]
+    .filter(t => (!from || t.date >= from) && (!to || t.date <= to))
+    .sort((a,b)=> b.date.localeCompare(a.date) || b.id - a.id);
+  document.getElementById("txList").innerHTML = list.length
+    ? list.map(t => `
+      <div class="row">
+        <div>
+          <div><b>${esc(t.category)}</b> ${t.oneoff ? '<span class="small-muted">(one-off)</span>' : ''}</div>
+          <div class="small-muted">${esc(t.date)}${t.to && t.to !== t.date ? " to " + esc(t.to) : ""} · ${esc(t.note||"")}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="${t.type==="Income"?"good":""}"><b>${t.type==="Income"?"+":"-"}${money(t.amount)}</b></div>
+          <div class="actions" style="margin-top:6px">
+            <button class="btn small ghost" onclick="editTx(${t.id})">Edit</button>
+            <button class="btn small danger" onclick="delTx(${t.id})">Delete</button>
+          </div>
+        </div>
+      </div>`).join("")
+    : '<div class="small-muted">No entries yet. Tap Add to log your first one.</div>';
+}
+
+function renderLimits(){
+  document.getElementById("limitList").innerHTML = CATS.map(([name], i) => {
+    const limit = limitFor(name);
+    const sp = spentIn(name, CUR);
+    const pct = limit ? sp/limit : 0;
+    const [label, cls] = statusFor(pct);
+    const barCls = pct >= 0.8 ? "bar coral" : "bar";
+    return `
+      <div style="padding:12px 0;border-bottom:1px solid #eee">
+        <div class="row" style="padding:0;border:none">
+          <b>${esc(name)}</b><span class="badge ${cls}">${label}</span>
+        </div>
+        <div class="small-muted">${money(sp)} spent of ${money(limit)} · ${money(Math.max(limit-sp,0))} left</div>
+        <div class="${barCls}" style="margin-top:6px"><div style="width:${Math.min(pct,1)*100}%"></div></div>
+        <div class="actions" style="margin-top:8px;align-items:center">
+          <span class="small-muted">Monthly limit</span>
+          <input class="mini" type="number" inputmode="decimal" min="0" value="${limit}" onchange="setLimit(${i}, this.value)">
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function setLimit(i, v){
+  const name = CATS[i][0];
+  const n = parseFloat(v);
+  if (!(n >= 0)) { alert("Enter a limit of 0 or more."); return render(); }
+  db.limitOverrides[name] = n;
+  persist();
+  render();
+}
+
+function resetLimits(){
+  if (!confirm("Reset all limits back to your plan?")) return;
+  db.limitOverrides = {};
+  persist();
+  render();
+}
+
+function recurCfg(base){
+  const o = db.recurOverrides[base.name] || {};
+  const amt = base.name === "Rent" ? db.rent : (o.amt ?? base.amt);
+  return { ...base, amt, freq: o.freq || base.freq, start: o.start || base.start };
+}
+
+function renderRecurring(){
+  document.getElementById("recurList").innerHTML = SCHEDULE.map((base, i) => {
+    const c = recurCfg(base);
+    const amountCtl = base.name === "Rent"
+      ? `<span class="small-muted">${money(c.amt)} (change it on Home)</span>`
+      : `<input class="mini" id="ra${i}" type="number" inputmode="decimal" min="0" value="${c.amt}" onchange="saveRecur(${i})">`;
+    const startCtl = c.freq === "biweekly"
+      ? `<input class="mini" id="rs${i}" type="date" value="${c.start||""}" onchange="saveRecur(${i})">`
+      : "";
+    return `
+      <div style="padding:12px 0;border-bottom:1px solid #eee">
+        <b>${esc(base.name)}</b>${base.type==="Income" ? ' <span class="small-muted">(income)</span>' : ""}
+        <div class="actions" style="margin-top:6px;flex-wrap:wrap;align-items:center">
+          ${amountCtl}
+          <select class="mini" id="rf${i}" onchange="saveRecur(${i})">
+            <option value="monthly" ${c.freq==="monthly"?"selected":""}>Monthly</option>
+            <option value="biweekly" ${c.freq==="biweekly"?"selected":""}>Every 2 weeks</option>
+          </select>
+          ${startCtl}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function saveRecur(i){
+  const base = SCHEDULE[i];
+  const o = { ...(db.recurOverrides[base.name] || {}) };
+  if (base.name !== "Rent") {
+    const a = parseFloat(document.getElementById("ra"+i).value);
+    if (a >= 0) o.amt = a;
+  }
+  o.freq = document.getElementById("rf"+i).value;
+  const s = document.getElementById("rs"+i);
+  if (o.freq === "biweekly") o.start = (s && s.value) || o.start || CUR+"-01";
+  db.recurOverrides[base.name] = o;
+  persist();
+  render();
+}
+
+function renderHistory(){
+  const months = [...new Set(db.tx.map(t => t.date.slice(0,7)))].sort().reverse();
+  const n = months.length;
+  const avgSpent = n ? months.reduce((a,m) => a + totals(m).sp - oneoffSpent(m), 0) / n : 0;
+  const avgInc = n ? months.reduce((a,m) => a + totals(m).inc, 0) / n : 0;
+  document.getElementById("histAvg").innerHTML = n
+    ? `<div class="label">Average per month (one-offs left out)</div>
+       <div class="row"><span>Income</span><b class="good">${money(avgInc)}</b></div>
+       <div class="row"><span>Spending</span><b>${money(avgSpent)}</b></div>`
+    : '<div class="small-muted">Your averages will appear once you log some entries.</div>';
+
+  document.getElementById("histList").innerHTML = n
+    ? months.map(m => {
+        const t = totals(m);
+        const label = new Date(m+"-01T12:00").toLocaleDateString("en-CA",{month:"long",year:"numeric"});
+        return `<div class="row"><div><b>${label}</b><div class="small-muted">Income ${money(t.inc)} · Spent ${money(t.sp)}</div></div>
+                <b class="${t.left>=0?"good":"bad"}">${money(t.left)}</b></div>`;
+      }).join("")
+    : '<div class="small-muted">Your monthly history will appear here.</div>';
+}
+
+function fillCats(){
+  const type = document.getElementById("fType").value;
+  const opts = type === "Income" ? INCOME_CATS : CATS.map(c=>c[0]);
+  document.getElementById("fCat").innerHTML = opts.map(o => `<option>${esc(o)}</option>`).join("");
+  document.getElementById("fOne").parentElement.style.display = type === "Income" ? "none" : "flex";
+}
+
+function openAdd(){
+  editId = null;
+  document.getElementById("formTitle").textContent = "Add transaction";
+  document.getElementById("fType").value = "Expense";
+  document.getElementById("fDate").value = todayStr();
+  document.getElementById("fTo").value = todayStr();
+  document.getElementById("fAmt").value = "";
+  document.getElementById("fNote").value = "";
+  document.getElementById("fOne").checked = false;
+  document.getElementById("fErr").textContent = "";
+  fillCats();
+  show("add");
+}
+
+function editTx(id){
+  const t = db.tx.find(x => x.id === id);
+  if (!t) return;
+  editId = id;
+  document.getElementById("formTitle").textContent = "Edit transaction";
+  document.getElementById("fType").value = t.type;
+  fillCats();
+  document.getElementById("fCat").value = t.category;
+  document.getElementById("fDate").value = t.date;
+  document.getElementById("fTo").value = t.to || t.date;
+  document.getElementById("fAmt").value = t.amount;
+  document.getElementById("fNote").value = t.note || "";
+  document.getElementById("fOne").checked = !!t.oneoff;
+  document.getElementById("fErr").textContent = "";
+  show("add");
+}
+
+function cancelEdit(){ editId = null; show("activity"); }
+
+function saveTx(){
+  const type = document.getElementById("fType").value;
+  const date = document.getElementById("fDate").value;
+  const to = document.getElementById("fTo").value || date;
+  const cat = document.getElementById("fCat").value;
+  const amt = parseFloat(document.getElementById("fAmt").value);
+  const note = document.getElementById("fNote").value.trim();
+  const oneoff = document.getElementById("fOne").checked && type === "Expense";
+  const err = document.getElementById("fErr");
+
+  if (!date) { err.textContent = "Please pick a From date."; return; }
+  if (to < date) { err.textContent = "The To date can't be before From."; return; }
+  if (!(amt > 0)) { err.textContent = "Enter an amount greater than 0."; return; }
+
+  const entry = { id: editId ?? Date.now(), type, date, to, category: cat, amount: amt, note, oneoff };
+  if (editId !== null) db.tx = db.tx.map(t => t.id === editId ? entry : t);
+  else db.tx.push(entry);
+
+  if (!persist()) { err.textContent = "Couldn't save. Please try again."; return; }
+  editId = null;
+  show("home");
+}
+
+function delTx(id){
+  if (!confirm("Delete this entry? This can't be undone.")) return;
+  db.tx = db.tx.filter(t => t.id !== id);
+  persist();
+  render();
+}
+
+function clearRange(){
+  document.getElementById("fromD").value = "";
+  document.getElementById("toD").value = "";
+  renderActivity();
+}
+
+function resetAll(){
+  if (!confirm("Clear ALL entries? This can't be undone.")) return;
+  db.tx = [];
+  persist();
+  render();
+}
+
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(db, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "budgy-backup-" + todayStr() + ".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function importBackup(e){
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.tx)) throw new Error("bad backup");
+      db = Object.assign(defaults(), d);
+      persist();
+      render();
+      alert("Backup restored.");
+    } catch(err) {
+      alert("That file isn't a Budgy backup.");
+    }
+  };
+  r.readAsText(f);
+}
+
+function biweeklyDates(month, start){
+  const out = [], today = todayStr();
+  if (!start) return out;
+  for (let d = new Date(start+"T12:00"); ; d.setDate(d.getDate()+14)) {
+    const ds = dateStr(d);
+    if (ds.slice(0,7) > month) break;
+    if (ds.slice(0,7) === month && ds <= today) out.push(ds);
+  }
+  return out;
+}
+
+function autoRecurring(){
+  let added = 0;
+  const today = todayStr();
+  SCHEDULE.forEach(base => {
+    const item = recurCfg(base);
+    let dates = [];
+    if (item.freq === "biweekly") dates = biweeklyDates(CUR, item.start);
+    else if (today >= CUR+"-01") dates = [CUR+"-01"];
+    dates.forEach(date => {
+      const exists = db.tx.some(t => t.category===item.name && t.date===date && t.note==="Recurring");
+      if (!exists) {
+        db.tx.push({ id: Date.now()+Math.random(), type: item.type || "Expense", date, to: date,
+                     category: item.name, amount: item.amt, note: "Recurring", oneoff: false });
+        added++;
+      }
+    });
+  });
+  if (added) persist();
+}
+
+document.getElementById("rentIn").addEventListener("change", e => {
+  const v = parseFloat(e.target.value);
+  if (v >= 0) { db.rent = v; persist(); render(); }
+});
+
+autoRecurring();
+render();
+</script>
+</body>
+</html>
