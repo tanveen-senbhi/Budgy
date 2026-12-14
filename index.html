@@ -211,7 +211,7 @@
 <!-- HISTORY -->
 <section id="history">
   <h2>Monthly history</h2>
-  <div class="page-say">Look how far you've come, Tanveen 📈</div>
+  <div class="page-say">Look how far you've come 📈</div>
   <div class="card" id="histAvg"></div>
   <div class="card" id="histList"></div>
 </section>
@@ -227,21 +227,21 @@
 <script>
 const KEY = "budgy-v1";
 const CATS = [
-  ["Rent",1850],["Utilities",100],["Tiffin",335],["Phone Bill",122],["Gym",80],["Subscriptions",41],
-  ["Groceries",300],["Eating Out",350],["Transit",120],["Personal Care",120],["Shopping",100],
-  ["Entertainment",80],["Concerts",60],["Gifts",40],["Savings",900],["Stocks",200]
+  ["Rent",0],["Utilities",0],["Tiffin",0],["Phone Bill",0],["Gym",0],["Subscriptions",0],
+  ["Groceries",0],["Eating Out",0],["Transit",0],["Personal Care",0],["Shopping",0],
+  ["Entertainment",0],["Concerts",0],["Gifts",0],["Savings",0],["Stocks",0]
 ];
 const INCOME_CATS = ["Salary", "Other income"];
 
 // Recurring schedule. Everything is monthly by default and logs on the 1st.
 // You can change amount, frequency and start date on the Limits screen.
 const SCHEDULE = [
-  { name:"Rent",          amt:600,  freq:"monthly" },
-  { name:"Tiffin",        amt:335,  freq:"monthly" },
-  { name:"Phone Bill",    amt:122,  freq:"monthly" },
-  { name:"Subscriptions", amt:41,   freq:"monthly" },
-  { name:"Gym",           amt:80,   freq:"monthly" },
-  { name:"Salary",        amt:5000, freq:"monthly", type:"Income" }
+  { name:"Rent",          amt:0, freq:"monthly" },
+  { name:"Tiffin",        amt:0, freq:"monthly" },
+  { name:"Phone Bill",    amt:0, freq:"monthly" },
+  { name:"Subscriptions", amt:0, freq:"monthly" },
+  { name:"Gym",           amt:0, freq:"monthly" },
+  { name:"Salary",        amt:0, freq:"monthly", type:"Income" }
 ];
 
 function todayStr(){
@@ -254,7 +254,7 @@ function dateStr(d){
 const CUR = todayStr().slice(0,7);
 
 function defaults(){
-  return { tx:[], rent:600, limitOverrides:{}, recurOverrides:{}, hideInc:false, hideSp:false, hideLeft:false };
+  return { tx:[], rent:0, limitOverrides:{}, recurOverrides:{}, hideInc:false, hideSp:false, hideLeft:false };
 }
 let db = defaults();
 try {
@@ -313,7 +313,7 @@ function setAmt(id, eyeId, key, value, cls){
 }
 
 const SAYINGS = {
-  great: ["Your jar is plump and happy! 🌟", "Look at you, saving like a pro! 💚", "Money left and smiling, Tanveen! 😄", "Future you says thank you! 🏡"],
+  great: ["Your jar is plump and happy! 🌟", "Look at you, saving like a pro! 💚", "Money left and smiling! 😄", "Future you says thank you! 🏡"],
   ok:    ["Steady wins the race 🐢", "Every coin counts, keep going! 🪙", "Nice pace this month! 🌱"],
   low:   ["Jar's getting thin. Slow down a little 🍃", "Maybe skip the extra takeout this week? 🥡", "Tiny steps still count 🐣"],
   over:  ["Oops, the jar ran dry. Tomorrow's a fresh start 🌤️", "Let's pause the fun spending for a bit 💛", "We'll bounce back, promise 💪"]
@@ -378,7 +378,7 @@ function render(){
   document.getElementById("txtStk").textContent = money(stk)+" of $200 invested";
 
   const witty = document.getElementById("witty");
-  if (sav >= 900) witty.textContent = "Nice saving, Tanveen! Savings goal hit this month.";
+  if (sav >= 900) witty.textContent = "Nice saving! Savings goal hit this month.";
   else if (t.left < 0) witty.textContent = "Over budget this month. Easy fix: pause one flexible category.";
   else witty.textContent = "You're doing great. Keep logging and watch your limits.";
 
@@ -653,6 +653,7 @@ function autoRecurring(){
   const today = todayStr();
   SCHEDULE.forEach(base => {
     const item = recurCfg(base);
+    if (!(item.amt > 0)) return;
     let dates = [];
     if (item.freq === "biweekly") dates = biweeklyDates(CUR, item.start);
     else if (today >= CUR+"-01") dates = [CUR+"-01"];
